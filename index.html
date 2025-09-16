@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Lista de tareas - con guardado</title>
+  <style>
+    body { background-color:lightpink; font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin:auto; }
+    h1 { margin-bottom: 8px; }
+    .controls { display:flex; gap:8px; margin-bottom:12px; }
+    input[type="text"] { flex:1; padding:8px; font-size:14px; }
+    select { padding:8px; font-size:14px; }
+    button { padding:8px 12px; font-size:14px; cursor:pointer; border-radius:6px; }
+    table { width:100%; border-collapse: collapse; margin-top:12px;}
+    th, td { border:1px solid #ddd; padding:8px; text-align:left; vertical-align:middle; }
+    th { background:#f3f3f3; }
+    .small { font-size:12px; color:#666; }
+    .del-btn { background:#ff4d4d; color:white; border:none; padding:6px 8px; border-radius:4px; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <h1>Mis tareas</h1>
+
+  <div class="controls">
+    <input id="taskInput" type="text" placeholder="Descripción de la tarea" />
+    <select id="prioritySelect">
+      <option value="Alta">Alta</option>
+      <option value="Media" selected>Media</option>
+      <option value="Baja">Baja</option>
+    </select>
+    <button id="addBtn">Agregar tarea</button>
+  </div>
+
+  <table id="tasksTable">
+    <thead>
+      <tr>
+        <th>Prioridad</th>
+        <th>Tarea</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    // cargar tareas desde localStorage o array vacío
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    const input = document.getElementById('taskInput');
+    const select = document.getElementById('prioritySelect');
+    const addBtn = document.getElementById('addBtn');
+    const tbody = document.querySelector('#tasksTable tbody');
+
+    // guardar en localStorage
+    function saveTasks() {
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+
+    addBtn.addEventListener('click', () => {
+      const text = input.value.trim();
+      if (!text) return;
+      const priority = select.value;
+      const id = Date.now() + Math.random();
+      tasks.push({ id, text, priority });
+      saveTasks();   // guardo
+      input.value = '';
+      renderTable();
+    });
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') addBtn.click();
+    });
+
+    function renderTable() {
+      const order = ['Alta','Media','Baja'];
+      const groups = {};
+      for (const p of order) groups[p] = [];
+      for (const t of tasks) groups[t.priority].push(t);
+
+      tbody.innerHTML = '';
+
+      for (const p of order) {
+        const group = groups[p];
+        if (group.length === 0) continue;
+
+        const first = group[0];
+        const tr = document.createElement('tr');
+
+        const tdPriority = document.createElement('td');
+        tdPriority.rowSpan = group.length;
+        tdPriority.textContent = p;
+        tdPriority.style.fontWeight = '600';
+        tr.appendChild(tdPriority);
+
+        const tdTask = document.createElement('td');
+        tdTask.textContent = first.text;
+        tr.appendChild(tdTask);
+
+        const tdAction = document.createElement('td');
+        tdAction.appendChild(makeDeleteButton(first.id));
+        tr.appendChild(tdAction);
+
+        tbody.appendChild(tr);
+
+        for (let i = 1; i < group.length; i++) {
+          const t = group[i];
+          const row = document.createElement('tr');
+          const tdT = document.createElement('td');
+          tdT.textContent = t.text;
+          row.appendChild(tdT);
+
+          const tdA = document.createElement('td');
+          tdA.appendChild(makeDeleteButton(t.id));
+          row.appendChild(tdA);
+
+          tbody.appendChild(row);
+        }
+      }
+
+      if (tasks.length === 0) {
+        const r = document.createElement('tr');
+        const c = document.createElement('td');
+        c.colSpan = 3;
+        c.className = 'small';
+        c.textContent = 'No hay tareas. Agregá una arriba.';
+        r.appendChild(c);
+        tbody.appendChild(r);
+      }
+    }
+
+    function makeDeleteButton(id) {
+      const btn = document.createElement('button');
+      btn.className = 'del-btn';
+      btn.textContent = 'Borrar';
+      btn.addEventListener('click', () => {
+        tasks = tasks.filter(t => t.id !== id);
+        saveTasks();   // actualizo storage
+        renderTable();
+      });
+      return btn;
+    }
+
+    renderTable(); // dibujar al cargar
+  </script>
+</body>
+</html>
+
